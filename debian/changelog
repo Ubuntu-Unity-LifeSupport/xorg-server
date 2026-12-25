@@ -1,3 +1,33 @@
+xorg-server (2:21.1.22-1ubuntu1.3+unity3) resolute; urgency=high
+
+  * SECURITY UPDATE: carry the fixes of upstream's X.Org Server 21.1.25
+    and 21.1.26 as debian/patches/upstream-21.1.26/ (49 upstream commits,
+    unchanged; release, CI and XQuartz commits left out, and those that
+    this package already has):
+    - 21.1.25: CVE-2026-88812, CVE-2026-93515, CVE-2026-93516,
+      CVE-2026-93517, CVE-2026-93518, CVE-2026-93519, CVE-2026-93520,
+      CVE-2026-93521, CVE-2026-93523, CVE-2026-93524, CVE-2026-93536
+    - 21.1.26: CVE-2026-109091, CVE-2026-109092, CVE-2026-109093,
+      CVE-2026-109094, CVE-2026-109095, CVE-2026-109096, CVE-2026-109903,
+      CVE-2026-109904
+    - memory errors fixed in the same releases without a CVE id: a double
+      free in RegionValidate, and a division by zero, a read past an
+      array and an endless loop with a keymap that has no groups.
+    These are errors in the handling of requests (XKB, XInput, GLX, RandR,
+    pointer barriers, Xv, XTest, XRes, present) and of a monitor's EDID
+    data. A program connected to the X server could crash it or, by the
+    advisories, possibly run code in it.
+  * Not included: CVE-2026-93522 does not apply to this branch (the buffer
+    its fix resizes exists only in newer branches); CVE-2023-5574 (Xvfb in
+    a multi-screen setup) has no upstream fix.
+  * The fix takes effect when the X server is started again: log out and
+    in, or reboot. A session started before the update keeps the old
+    server.
+  * Tested in a virtual machine only (VirtualBox, modesetting driver); not
+    on real graphics hardware.
+
+ -- Ubuntu Unity Life Support <mihail.rozshko@gmail.com>  Fri, 25 Dec 2026 09:01:57 +0000
+
 xorg-server (2:21.1.22-1ubuntu1.3+unity2) resolute; urgency=medium
 
   * Carry upstream 8d604fa14 from server-21.1-branch (after 21.1.24) as

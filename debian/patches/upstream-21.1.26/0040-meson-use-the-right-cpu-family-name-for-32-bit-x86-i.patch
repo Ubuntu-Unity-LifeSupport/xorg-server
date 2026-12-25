@@ -1,0 +1,36 @@
+From 0fb6041ca1e887d91a79ea9641b8838dfbf7ab06 Mon Sep 17 00:00:00 2001
+From: Matt Turner <mattst88@gmail.com>
+Date: Wed, 21 Oct 2026 21:00:21 -0400
+Subject: [PATCH] meson: use the right cpu family name for 32-bit x86 in int10
+
+Meson calls 32-bit x86 'x86', not 'i386', so since 71c7824e8 ("meson:
+check cpu_family() instead of cpu()") int10 is built without -D_PC on
+32-bit x86, and x86emu there runs without the real interrupt vectors
+or system BIOS. Before that, cpu() returned values like 'i686' on most
+systems, so the check rarely matched either.
+
+Fixes: 71c7824e8 ("meson: check cpu_family() instead of cpu()")
+Signed-off-by: Matt Turner <mattst88@gmail.com>
+(cherry picked from commit ecdaca33a7fd435e6fef14e14e9d01ccabdeea10)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2378>
+---
+ hw/xfree86/int10/meson.build | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hw/xfree86/int10/meson.build b/hw/xfree86/int10/meson.build
+index 543d15bec..482d37df6 100644
+--- a/hw/xfree86/int10/meson.build
++++ b/hw/xfree86/int10/meson.build
+@@ -7,7 +7,7 @@ srcs_xorg_int10 = [
+ int10_c_args = [xorg_c_args]
+ int10_link = []
+ 
+-if host_machine.cpu_family() == 'i386' or host_machine.cpu_family() == 'x86_64'
++if host_machine.cpu_family() == 'x86' or host_machine.cpu_family() == 'x86_64'
+     int10_c_args += '-D_PC'
+ endif
+ 
+-- 
+2.53.0
+

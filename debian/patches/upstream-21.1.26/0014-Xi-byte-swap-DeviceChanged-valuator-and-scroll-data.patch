@@ -1,0 +1,150 @@
+From 608f870d9c82fed25bab0c94a6563bbbb09f1002 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Luk=C3=A1=C5=A1=20Lipinsk=C3=BD?=
+ <18076-Mr-Tao@users.noreply.gitlab.freedesktop.org>
+Date: Wed, 26 Aug 2026 01:07:50 +0200
+Subject: [PATCH] Xi: byte-swap DeviceChanged valuator and scroll data
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+SDeviceChangedEvent left ValuatorClass.value and every ScrollClass-specific multi-byte field in server byte order. Swapped clients therefore received corrupt current values and scroll metadata.
+
+Swap those fields and extend the protocol event conversion coverage to nonzero relative valuator values and both scroll directions and flags.
+
+Signed-off-by: Lukáš Lipinský <18076-Mr-Tao@users.noreply.gitlab.freedesktop.org>
+(cherry picked from commit cf91b97d6c7c3ec24a4b161484921f5d4ca5a6de)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ Xi/extinit.c                     | 13 ++++++++
+ test/xi2/protocol-eventconvert.c | 57 +++++++++++++++++++++++++++++---
+ 2 files changed, 66 insertions(+), 4 deletions(-)
+
+diff --git a/Xi/extinit.c b/Xi/extinit.c
+index 4e5a13fc5..ac0e0fb61 100644
+--- a/Xi/extinit.c
++++ b/Xi/extinit.c
+@@ -666,10 +666,23 @@ SDeviceChangedEvent(xXIDeviceChangedEvent * from, xXIDeviceChangedEvent * to)
+             swapl(&ai->min.frac);
+             swapl(&ai->max.integral);
+             swapl(&ai->max.frac);
++            swapl(&ai->value.integral);
++            swapl(&ai->value.frac);
+             swapl(&ai->resolution);
+             swaps(&ai->number);
+         }
+             break;
++        case XIScrollClass:
++        {
++            xXIScrollInfo *si = (xXIScrollInfo *) any;
++
++            swaps(&si->number);
++            swaps(&si->scroll_type);
++            swapl(&si->flags);
++            swapl(&si->increment.integral);
++            swapl(&si->increment.frac);
++        }
++            break;
+         }
+ 
+         swaps(&any->type);
+diff --git a/test/xi2/protocol-eventconvert.c b/test/xi2/protocol-eventconvert.c
+index 0e0123708..d1bb1eaf2 100644
+--- a/test/xi2/protocol-eventconvert.c
++++ b/test/xi2/protocol-eventconvert.c
+@@ -714,20 +714,41 @@ test_values_XIDeviceChangedEvent(DeviceChangedEvent *in,
+         case XIValuatorClass:
+         {
+             xXIValuatorInfo *v = (xXIValuatorInfo *) any;
++            FP3232 expected;
++
++            if (swap) {
++                swaps(&v->number);
++                swapl(&v->value.integral);
++                swapl(&v->value.frac);
++            }
+ 
+             assert(v->length == bytes_to_int32(sizeof(xXIValuatorInfo)));
++            assert(v->number < in->num_valuators);
+ 
++            expected = double_to_fp3232(in->valuators[v->number].value);
++            assert(v->value.integral == expected.integral);
++            assert(v->value.frac == expected.frac);
+         }
+             break;
+         case XIScrollClass:
+         {
+             xXIScrollInfo *s = (xXIScrollInfo *) any;
++            FP3232 expected;
++            uint32_t expected_flags = 0;
++
++            if (swap) {
++                swaps(&s->number);
++                swaps(&s->scroll_type);
++                swapl(&s->flags);
++                swapl(&s->increment.integral);
++                swapl(&s->increment.frac);
++            }
+ 
+             assert(s->length == bytes_to_int32(sizeof(xXIScrollInfo)));
+ 
+             assert(s->sourceid == in->sourceid);
+             assert(s->number < in->num_valuators);
+-            switch (s->type) {
++            switch (s->scroll_type) {
+             case XIScrollTypeVertical:
+                 assert(in->valuators[s->number].scroll.type ==
+                        SCROLL_TYPE_VERTICAL);
+@@ -736,11 +757,22 @@ test_values_XIDeviceChangedEvent(DeviceChangedEvent *in,
+                 assert(in->valuators[s->number].scroll.type ==
+                        SCROLL_TYPE_HORIZONTAL);
+                 break;
++            default:
++                assert(0);
+             }
+-            if (s->flags & XIScrollFlagPreferred)
+-                assert(in->valuators[s->number].scroll.
+-                       flags & SCROLL_FLAG_PREFERRED);
++
++            if (in->valuators[s->number].scroll.flags & SCROLL_FLAG_DONT_EMULATE)
++                expected_flags |= XIScrollFlagNoEmulation;
++            if (in->valuators[s->number].scroll.flags & SCROLL_FLAG_PREFERRED)
++                expected_flags |= XIScrollFlagPreferred;
++            assert(s->flags == expected_flags);
++
++            expected = double_to_fp3232(
++                in->valuators[s->number].scroll.increment);
++            assert(s->increment.integral == expected.integral);
++            assert(s->increment.frac == expected.frac);
+         }
++            break;
+         default:
+             printf("Invalid class type.\n\n");
+             assert(1);
+@@ -899,6 +931,23 @@ test_convert_XIDeviceChangedEvent(void)
+         in.valuators[i].mode = Absolute;
+         test_XIDeviceChangedEvent(&in);
+     }
++
++    memset(in.valuators, 0, sizeof(in.valuators));
++    in.num_valuators = 2;
++
++    in.valuators[0].mode = Relative;
++    in.valuators[0].value = 240.5;
++    in.valuators[0].scroll.type = SCROLL_TYPE_VERTICAL;
++    in.valuators[0].scroll.increment = 2.5;
++    in.valuators[0].scroll.flags = SCROLL_FLAG_PREFERRED;
++
++    in.valuators[1].mode = Relative;
++    in.valuators[1].value = -350.25;
++    in.valuators[1].scroll.type = SCROLL_TYPE_HORIZONTAL;
++    in.valuators[1].scroll.increment = 3.25;
++    in.valuators[1].scroll.flags = SCROLL_FLAG_DONT_EMULATE;
++
++    test_XIDeviceChangedEvent(&in);
+ }
+ 
+ static void
+-- 
+2.53.0
+

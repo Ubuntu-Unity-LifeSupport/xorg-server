@@ -1,0 +1,33 @@
+From 74314086fe538531b53ceb04c024d1e083b6a9ee Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sat, 17 Oct 2026 14:31:30 -0700
+Subject: [PATCH] xkb: fix typo in sizeof expression
+
+XkbExtensionDeviceNotify is an int (#define'd to 11)
+xkbExtensionDeviceNotify is a typedef for a struct, and is used
+in sizeof in all the other memset calls in this file.
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit 0c69071611585ccd04d226143b81a3065a497633)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2378>
+---
+ xkb/xkbLEDs.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/xkb/xkbLEDs.c b/xkb/xkbLEDs.c
+index 5792d9fb7..dd5462b68 100644
+--- a/xkb/xkbLEDs.c
++++ b/xkb/xkbLEDs.c
+@@ -771,7 +771,7 @@ XkbFlushLedEvents(DeviceIntPtr dev,
+                 XkbDDXUpdateDeviceIndicators(dev, sli, sli->effectiveState);
+             XkbSendExtensionDeviceNotify(dev, cause->client, ed);
+         }
+-        memset((char *) ed, 0, sizeof(XkbExtensionDeviceNotify));
++        memset((char *) ed, 0, sizeof(xkbExtensionDeviceNotify));
+     }
+     return;
+ }
+-- 
+2.53.0
+

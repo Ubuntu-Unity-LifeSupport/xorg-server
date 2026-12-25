@@ -1,0 +1,194 @@
+From abe6547728ad3b4ce5d6b60071d327540962e441 Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 9 Aug 2026 14:03:19 -0700
+Subject: [PATCH] Handle -Wimplicit-fallthrough warnings from gcc 16.1
+
+Gets rid of 36 -Wimplicit-fallthrough warnings
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit 989e42c1d46a241bd54475d2e062dceed314a97a)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ Xext/xtest.c                          | 5 +++++
+ fb/fb.h                               | 1 +
+ hw/kdrive/src/kinput.c                | 7 +++++++
+ hw/xfree86/common/xf86fbman.c         | 2 ++
+ hw/xfree86/drivers/modesetting/dri2.c | 2 +-
+ hw/xfree86/parser/Flags.c             | 2 ++
+ mi/miarc.c                            | 1 +
+ xkb/ddxBeep.c                         | 5 +++++
+ 8 files changed, 24 insertions(+), 1 deletion(-)
+
+diff --git a/Xext/xtest.c b/Xext/xtest.c
+index 1872bd59f..28b2a1b1c 100644
+--- a/Xext/xtest.c
++++ b/Xext/xtest.c
+@@ -260,14 +260,19 @@ ProcXTestFakeInput(ClientPtr client)
+             switch (dv->num_valuators) {
+             case 6:
+                 valuators[base + 5] = dv->valuator5;
++                /* fallthrough */
+             case 5:
+                 valuators[base + 4] = dv->valuator4;
++                /* fallthrough */
+             case 4:
+                 valuators[base + 3] = dv->valuator3;
++                /* fallthrough */
+             case 3:
+                 valuators[base + 2] = dv->valuator2;
++                /* fallthrough */
+             case 2:
+                 valuators[base + 1] = dv->valuator1;
++                /* fallthrough */
+             case 1:
+                 valuators[base] = dv->valuator0;
+                 break;
+diff --git a/fb/fb.h b/fb/fb.h
+index 8ab050d0f..f65b51e12 100644
+--- a/fb/fb.h
++++ b/fb/fb.h
+@@ -249,6 +249,7 @@ extern _X_EXPORT void fbSetBits(FbStip * bits, int stride, FbStip data);
+ 	break; \
+     case sizeof (FbBits) - 3: \
+ 	FbStorePart(dst,sizeof (FbBits) - 3,CARD8,xor); \
++	/* fallthrough */ \
+     case sizeof (FbBits) - 2: \
+ 	FbStorePart(dst,sizeof (FbBits) - 2,CARD16,xor); \
+ 	break; \
+diff --git a/hw/kdrive/src/kinput.c b/hw/kdrive/src/kinput.c
+index 185a9a359..b8b57868c 100644
+--- a/hw/kdrive/src/kinput.c
++++ b/hw/kdrive/src/kinput.c
+@@ -256,18 +256,25 @@ KdPointerProc(DeviceIntPtr pDevice, int onoff)
+         default:
+         case 7:
+             btn_labels[6] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_HWHEEL_RIGHT);
++            /* fallthrough */
+         case 6:
+             btn_labels[5] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_HWHEEL_LEFT);
++            /* fallthrough */
+         case 5:
+             btn_labels[4] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_WHEEL_DOWN);
++            /* fallthrough */
+         case 4:
+             btn_labels[3] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_WHEEL_UP);
++            /* fallthrough */
+         case 3:
+             btn_labels[2] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_RIGHT);
++            /* fallthrough */
+         case 2:
+             btn_labels[1] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_MIDDLE);
++            /* fallthrough */
+         case 1:
+             btn_labels[0] = XIGetKnownProperty(BTN_LABEL_PROP_BTN_LEFT);
++            /* fallthrough */
+         case 0:
+             break;
+         }
+diff --git a/hw/xfree86/common/xf86fbman.c b/hw/xfree86/common/xf86fbman.c
+index 25779e510..e464342df 100644
+--- a/hw/xfree86/common/xf86fbman.c
++++ b/hw/xfree86/common/xf86fbman.c
+@@ -649,6 +649,7 @@ localQueryLargestOffscreenArea(ScreenPtr pScreen,
+             pbox = RegionRects(newRegion);
+             break;
+         }
++        /* fallthrough */
+     case 1:
+         if (offman->NumUsedAreas) {
+             FBLinkPtr pLink;
+@@ -671,6 +672,7 @@ localQueryLargestOffscreenArea(ScreenPtr pScreen,
+             pbox = RegionRects(newRegion);
+             break;
+         }
++        /* fallthrough */
+     default:
+         nbox = RegionNumRects(offman->FreeBoxes);
+         pbox = RegionRects(offman->FreeBoxes);
+diff --git a/hw/xfree86/drivers/modesetting/dri2.c b/hw/xfree86/drivers/modesetting/dri2.c
+index 8d1b742ef..ec1d014b0 100644
+--- a/hw/xfree86/drivers/modesetting/dri2.c
++++ b/hw/xfree86/drivers/modesetting/dri2.c
+@@ -657,7 +657,7 @@ ms_dri2_frame_event_handler(uint64_t msc,
+             ms_dri2_exchange_buffers(drawable, frame_info->front, frame_info->back);
+             break;
+         }
+-        /* else fall through to blit */
++        /* else fall through */
+     case MS_DRI2_QUEUE_SWAP:
+         ms_dri2_blit_swap(drawable, frame_info->front, frame_info->back);
+         DRI2SwapComplete(frame_info->client, drawable, msc, tv_sec, tv_usec,
+diff --git a/hw/xfree86/parser/Flags.c b/hw/xfree86/parser/Flags.c
+index 7d35bb7ea..9cb8f6570 100644
+--- a/hw/xfree86/parser/Flags.c
++++ b/hw/xfree86/parser/Flags.c
+@@ -107,11 +107,13 @@ xf86parseFlagsSection(void)
+              */
+         case DEFAULTLAYOUT:
+             strvalue = TRUE;
++            /* fallthrough */
+         case BLANKTIME:
+         case STANDBYTIME:
+         case SUSPENDTIME:
+         case OFFTIME:
+             hasvalue = TRUE;
++            /* fallthrough */
+         case DONTZAP:
+         case DONTZOOM:
+         case DISABLEVIDMODE:
+diff --git a/mi/miarc.c b/mi/miarc.c
+index 3936f6c27..090ce169b 100644
+--- a/mi/miarc.c
++++ b/mi/miarc.c
+@@ -1436,6 +1436,7 @@ miArcJoin(DrawablePtr pDraw, GCPtr pGC, miArcFacePtr pLeft,
+             polyLen = 5;
+             break;
+         }
++        /* fallthrough */
+     case JoinBevel:
+         poly[0] = corner;
+         poly[1] = center;
+diff --git a/xkb/ddxBeep.c b/xkb/ddxBeep.c
+index 52353ea81..c795dfac8 100644
+--- a/xkb/ddxBeep.c
++++ b/xkb/ddxBeep.c
+@@ -142,6 +142,7 @@ _XkbDDXBeepExpire(OsTimerPtr timer, CARD32 now, void *arg)
+     switch (xkbInfo->beepType) {
+     default:
+         ErrorF("[xkb] Unknown beep type %d\n", xkbInfo->beepType);
++        /* fallthrough */
+     case _BEEP_NONE:
+         duration = 0;
+         break;
+@@ -210,6 +211,7 @@ _XkbDDXBeepExpire(OsTimerPtr timer, CARD32 now, void *arg)
+     case _BEEP_LED_CHANGE:
+         if (name == None)
+             name = ledChange;
++        /* fallthrough */
+     case _BEEP_FEATURE_CHANGE:
+         if (name == None)
+             name = featureChange;
+@@ -240,9 +242,11 @@ _XkbDDXBeepExpire(OsTimerPtr timer, CARD32 now, void *arg)
+     case _BEEP_SLOW_PRESS:
+         if (name == None)
+             name = slowPress;
++        /* fallthrough */
+     case _BEEP_SLOW_ACCEPT:
+         if (name == None)
+             name = slowAccept;
++        /* fallthrough */
+     case _BEEP_SLOW_RELEASE:
+         if (name == None)
+             name = slowRelease;
+@@ -252,6 +256,7 @@ _XkbDDXBeepExpire(OsTimerPtr timer, CARD32 now, void *arg)
+     case _BEEP_BOUNCE_REJECT:
+         if (name == None)
+             name = bounceReject;
++        /* fallthrough */
+     case _BEEP_SLOW_REJECT:
+         if (name == None)
+             name = slowReject;
+-- 
+2.53.0
+

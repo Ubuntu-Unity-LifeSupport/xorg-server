@@ -1,0 +1,56 @@
+From 368ff1d5829c97f0364afec46911e85569c0ad43 Mon Sep 17 00:00:00 2001
+From: Jeremy Huddleston Sequoia <jeremyhu@apple.com>
+Date: Sun, 16 Aug 2026 12:35:07 -0700
+Subject: [PATCH] fb: Don't widen the planemask over padding bits when
+ ROOTLESS_SAFEALPHA is set
+
+Wide LineDoubleDash lines drew black on screen under XQuartz while the server's own XGetImage readback showed the
+correct pixels, because at depth 24 that readback ignores alpha. Opaque text and dashed arcs take the same path.
+
+fbValidateGC widens a planemask that covers the drawable's depth to cover its full bits per pixel, so the blit and
+fill paths can take their all-ones shortcuts. On a rootless server that also writes the alpha channel of the window's
+premultiplied surface, which CoreGraphics then composites as black. Rootless keeps that alpha opaque by clearing the
+bits from the planemask, but only its own ValidateGC does so, and mi revalidates the GC in the middle of a drawing
+operation to swap the foreground for the background pixel. By then the damage layer has unwrapped the rootless funcs
+down to fb, so the reassertion never happens and the rest of the operation lands with a zero alpha channel.
+
+Fixes: https://github.com/XQuartz/XQuartz/issues/230
+
+Signed-off-by: Jeremy Huddleston Sequoia <jeremyhu@apple.com>
+(cherry picked from commit 1e64827614ae304e169a34561ea7c211fb98fc60)
+---
+ fb/fbgc.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/fb/fbgc.c b/fb/fbgc.c
+index 2ab9ecad1..47c43087e 100644
+--- a/fb/fbgc.c
++++ b/fb/fbgc.c
+@@ -154,7 +154,24 @@ fbValidateGC(GCPtr pGC, unsigned long changes, DrawablePtr pDrawable)
+         pPriv->fg = pGC->fgPixel & mask;
+         pPriv->bg = pGC->bgPixel & mask;
+ 
++        /*
++         * Widening the planemask to cover the padding bits lets the blit and
++         * fill paths take their "all ones" shortcuts, but it also makes them
++         * write those bits. A rootless server keeps the alpha channel of its
++         * on screen windows opaque by clearing the alpha bits from the
++         * planemask (see miext/rootless/rootlessGC.c), and it can only do so
++         * from its own ValidateGC. mi revalidates the GC in the middle of a
++         * drawing operation for dashed lines, dashed arcs and opaque text,
++         * and by then the rootless funcs have been unwrapped by the damage
++         * layer, so that reassertion never happens. Leave the padding bits
++         * alone when they aren't part of the depth.
++         */
++#ifdef ROOTLESS_SAFEALPHA
++        if (pDrawable->depth == pDrawable->bitsPerPixel &&
++            (pGC->planemask & depthMask) == depthMask)
++#else
+         if ((pGC->planemask & depthMask) == depthMask)
++#endif
+             pPriv->pm = mask;
+         else
+             pPriv->pm = pGC->planemask & mask;
+-- 
+2.53.0
+

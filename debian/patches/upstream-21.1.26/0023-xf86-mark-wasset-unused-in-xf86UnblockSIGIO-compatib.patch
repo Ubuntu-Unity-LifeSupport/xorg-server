@@ -1,0 +1,41 @@
+From 1eb172748e3e115b7a94e603129a6a79dd65356f Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 13 Sep 2026 15:16:44 -0700
+Subject: [PATCH] xf86: mark wasset unused in xf86UnblockSIGIO() compatibility
+ wrapper
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Avoids a gcc warning in every file that includes it,
+whether in the server or drivers:
+
+/usr/include/xorg/xf86.h: In function ‘xf86UnblockSIGIO’:
+/usr/include/xorg/xf86.h:86:55: warning: unused parameter ‘wasset’ [-Wunused-parameter]
+   86 | static inline _X_DEPRECATED void xf86UnblockSIGIO(int wasset) { input_unlock(); }
+      |                                                   ~~~~^~~~~~
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit 306071c0b9683ef0dfadcfc2dbb78d369680542b)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ hw/xfree86/common/xf86.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hw/xfree86/common/xf86.h b/hw/xfree86/common/xf86.h
+index 927a7a7f1..b15ab2fa5 100644
+--- a/hw/xfree86/common/xf86.h
++++ b/hw/xfree86/common/xf86.h
+@@ -83,7 +83,7 @@ extern _X_EXPORT Bool xf86DRI2Enabled(void);
+ 
+ /* Compatibility functions for pre-input-thread drivers */
+ static inline _X_DEPRECATED int xf86BlockSIGIO(void) { input_lock(); return 0; }
+-static inline _X_DEPRECATED void xf86UnblockSIGIO(int wasset) { input_unlock(); }
++static inline _X_DEPRECATED void xf86UnblockSIGIO(_X_UNUSED int wasset) { input_unlock(); }
+ 
+ /* Function Prototypes */
+ #ifndef _NO_XF86_PROTOTYPES
+-- 
+2.53.0
+

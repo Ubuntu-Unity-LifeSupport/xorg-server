@@ -1,0 +1,49 @@
+From 9ac6dd95044871ca940c7692bcfc6dfcb840e80f Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 9 Aug 2026 10:40:45 -0700
+Subject: [PATCH] xf86: silence -Wanalyzer-possible-null-dereference warning in
+ parser
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Reported by gcc 16.1:
+hw/xfree86/parser/Files.c:131:41: warning: dereference of possibly-NULL
+ ‘*ptr.file_modulepath’ [CWE-690] [-Wanalyzer-possible-null-dereference]
+  131 |                 ptr->file_modulepath[0] = '\0';
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+[...]
+  130 |│                ptr->file_modulepath = malloc(1);
+      |│                ~~~                    ~~~~~~~~~
+      |│                |                      |
+      |└───────────────>(8) ...to here         (9) this call could return NULL
+  131 |                 ptr->file_modulepath[0] = '\0';
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                         |
+      |                                         (10) ⚠  ‘malloc(1)’ could be NULL: unchecked value from (9)
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit 61668cf321c0b222cbe01af3c7f38063b2589e8b)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ hw/xfree86/parser/Files.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/hw/xfree86/parser/Files.c b/hw/xfree86/parser/Files.c
+index 5d83c962e..e657462a5 100644
+--- a/hw/xfree86/parser/Files.c
++++ b/hw/xfree86/parser/Files.c
+@@ -122,8 +122,7 @@ xf86parseFilesSection(void)
+             l = FALSE;
+             str = xf86_lex_val.str;
+             if (ptr->file_modulepath == NULL) {
+-                ptr->file_modulepath = malloc(1);
+-                ptr->file_modulepath[0] = '\0';
++                ptr->file_modulepath = calloc(1, 1);
+                 k = strlen(str) + 1;
+             }
+             else {
+-- 
+2.53.0
+

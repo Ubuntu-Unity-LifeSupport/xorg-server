@@ -1,0 +1,120 @@
+From 8be31cfe696edfc9919a281ff91172c709f3bdd3 Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 9 Aug 2026 10:32:45 -0700
+Subject: [PATCH] xf86: prevent passing NULL pointer as strcat() destination
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Reported by gcc 16.1:
+hw/xfree86/parser/Files.c:119:17: warning: use of NULL where non-null
+ expected [CWE-476] [-Wanalyzer-null-argument]
+  119 |                 strcat(ptr->file_fontpath, ",");
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  117 |             ptr->file_fontpath = realloc(ptr->file_fontpath, i);
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                | |
+      |                                | (9) when ‘realloc’ fails
+      |                                (10) using NULL here
+  118 |             if (j)
+      |                ~
+      |                |
+      |                (11) following ‘true’ branch (when ‘j != 0’)... ─>─┐
+      |                                                                   │
+      |                                                                   │
+      |┌──────────────────────────────────────────────────────────────────┘
+  119 |│                strcat(ptr->file_fontpath, ",");
+      |│                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |│                |
+      |└───────────────>(12) ...to here
+      |                 (13) ⚠  argument 1 (‘realloc(*ptr.file_fontpath, (long unsigned int)i)’) NULL where non-null expected
+<built-in>: note: argument 1 of ‘__builtin_strlen’ must be non-null
+......
+      |                                                                   │
+      |┌──────────────────────────────────────────────────────────────────┘
+  121 |│            strcat(ptr->file_fontpath, str);
+      |│            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |│            |         |
+      |│            |         (10) using NULL here
+      |└───────────>(9) ...to here
+      |             (11) ⚠  argument 1 (‘*ptr.file_fontpath’) NULL where non-null expected
+note: argument 1 of ‘strcat’ must be non-null
+
+hw/xfree86/parser/Files.c:144:17: warning: use of NULL where non-null expected [CWE-476] [-Wanalyzer-null-argument]
+  144 |                 strcat(ptr->file_modulepath, ",");
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  142 |             ptr->file_modulepath = realloc(ptr->file_modulepath, k);
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |                                  | |
+      |                                  | (9) when ‘realloc’ fails
+      |                                  (10) using NULL here
+  143 |             if (l)
+      |                ~
+      |                |
+      |                (11) following ‘true’ branch (when ‘l != 0’)... ─>─┐
+      |                                                                   │
+      |                                                                   │
+      |┌──────────────────────────────────────────────────────────────────┘
+  144 |│                strcat(ptr->file_modulepath, ",");
+      |│                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |│                |
+      |└───────────────>(12) ...to here
+      |                 (13) ⚠  argument 1 (‘realloc(*ptr.file_modulepath, (long unsigned int)k)’) NULL where non-null expected
+<built-in>: note: argument 1 of ‘__builtin_strlen’ must be non-null
+......
+      |                                                                   │
+      |┌──────────────────────────────────────────────────────────────────┘
+  146 |│            strcat(ptr->file_modulepath, str);
+      |│            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |│            |         |
+      |│            |         (10) using NULL here
+      |└───────────>(9) ...to here
+      |             (11) ⚠  argument 1 (‘*ptr.file_modulepath’) NULL where non-null expected
+note: argument 1 of ‘strcat’ must be non-null
+
+Also clears two -Wanalyzer-malloc-leak warnings for leaking the old
+pointer when realloc() failed, now that realloc() cannot fail.
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit 43710f61faf9924419f77896038e49107a676b2f)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ hw/xfree86/parser/Files.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/hw/xfree86/parser/Files.c b/hw/xfree86/parser/Files.c
+index fba99a864..5d83c962e 100644
+--- a/hw/xfree86/parser/Files.c
++++ b/hw/xfree86/parser/Files.c
+@@ -56,6 +56,7 @@
+ #endif
+ 
+ #include <X11/Xos.h>
++#include "os.h"
+ #include "xf86Parser.h"
+ #include "xf86tokens.h"
+ #include "Configint.h"
+@@ -108,7 +109,7 @@ xf86parseFilesSection(void)
+                     j = TRUE;
+                 }
+             }
+-            ptr->file_fontpath = realloc(ptr->file_fontpath, i);
++            ptr->file_fontpath = XNFrealloc(ptr->file_fontpath, i);
+             if (j)
+                 strcat(ptr->file_fontpath, ",");
+ 
+@@ -133,7 +134,7 @@ xf86parseFilesSection(void)
+                     l = TRUE;
+                 }
+             }
+-            ptr->file_modulepath = realloc(ptr->file_modulepath, k);
++            ptr->file_modulepath = XNFrealloc(ptr->file_modulepath, k);
+             if (l)
+                 strcat(ptr->file_modulepath, ",");
+ 
+-- 
+2.53.0
+

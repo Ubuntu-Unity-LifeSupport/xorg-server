@@ -1,0 +1,47 @@
+From 85661fec212557ab99749c1a5f6dacfe1dd0440b Mon Sep 17 00:00:00 2001
+From: Martin von Gagern <gagern@google.com>
+Date: Mon, 28 Apr 2025 15:53:57 +0200
+Subject: [PATCH] modesetting: Check for NULL mode_output before printing
+ warning message
+
+Fixes: https://gitlab.freedesktop.org/xorg/xserver/-/issues/1816
+Signed-off-by: Martin von Gagern <gagern@google.com>
+(cherry picked from commit 0d39d7a8f31cf2519b7743ea4964eecc4d0aead9)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2260>
+---
+ .../drivers/modesetting/drmmode_display.c      | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/hw/xfree86/drivers/modesetting/drmmode_display.c b/hw/xfree86/drivers/modesetting/drmmode_display.c
+index 21c9222e1..58f9b26f5 100644
+--- a/hw/xfree86/drivers/modesetting/drmmode_display.c
++++ b/hw/xfree86/drivers/modesetting/drmmode_display.c
+@@ -4002,11 +4002,19 @@ drmmode_update_kms_state(drmmode_ptr drmmode)
+                     drmmode_set_mode_major(crtc, &crtc->mode, crtc->rotation,
+                                            crtc->x, crtc->y);
+ 
+-                    xf86DrvMsg(scrn->scrnIndex, X_WARNING,
+-                               "hotplug event: connector %u's link-state is BAD, "
+-                               "tried resetting the current mode. You may be left"
+-                               "with a black screen if this fails...\n",
+-                               drmmode_output->mode_output->connector_id);
++                    drmModeConnectorPtr mode_output = drmmode_output->mode_output;
++                    if (mode_output) {
++                        xf86DrvMsg(scrn->scrnIndex, X_WARNING,
++                                   "hotplug event: connector %u's link-state is BAD, "
++                                   "tried resetting the current mode. You may be left "
++                                   "with a black screen if this fails...\n",
++                                   mode_output->connector_id);
++                    } else {
++                        xf86DrvMsg(scrn->scrnIndex, X_WARNING,
++                                   "hotplug event: NULL connector's link-state is BAD, "
++                                   "tried resetting the current mode. You may be left "
++                                   "with a black screen if this fails...\n");
++                    }
+                 }
+                 break;
+             }
+-- 
+2.53.0
+

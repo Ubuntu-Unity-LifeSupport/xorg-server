@@ -1,0 +1,28 @@
+From 62758ed35f36c5677d15eb77607ce19a6078348c Mon Sep 17 00:00:00 2001
+From: NetSysFire <21296-NetSysFire@users.noreply.gitlab.freedesktop.org>
+Date: Sat, 11 Jul 2026 15:48:26 +0000
+Subject: [PATCH] xorg.conf.man: Fix escape sequence typo
+
+(cherry picked from commit 128a4827c910ded230e04aec632e7c618f4d84f6)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ hw/xfree86/man/xorg.conf.man | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hw/xfree86/man/xorg.conf.man b/hw/xfree86/man/xorg.conf.man
+index d0aef7be8..ad2b35501 100644
+--- a/hw/xfree86/man/xorg.conf.man
++++ b/hw/xfree86/man/xorg.conf.man
+@@ -2090,7 +2090,7 @@ use for the screen. This may be used to select an alternate implementation
+ for development, debugging, or alternate feature sets.
+ Default: mesa.
+ .TP 7
+-.BI "Option \*RenderingAPI\*q \*q" string \*q
++.BI "Option \*qRenderingAPI\*q \*q" string \*q
+ This option specifies an rendering API for use in conjunction with Glamor
+ accel method. You can specify OpenGL with a value "gl" and OpenGL ES with a 
+ value "es", and the default is both, when Glamor fallbacks to GLES if GL 2.1 is
+-- 
+2.53.0
+

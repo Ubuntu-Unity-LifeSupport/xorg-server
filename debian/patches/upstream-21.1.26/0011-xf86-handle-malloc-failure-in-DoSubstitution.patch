@@ -1,0 +1,42 @@
+From 4a55d1ddb5cf7f2ae49acf608661e960e83e2814 Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 9 Aug 2026 11:28:39 -0700
+Subject: [PATCH] xf86: handle malloc failure in DoSubstitution()
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Reported by gcc 16.1:
+
+hw/xfree86/parser/scan.c:562:65: warning: use of possibly-NULL ‘result’
+ where non-null expected [CWE-690] [-Wanalyzer-possible-null-argument]
+  562 |                         strcpy(result + l, s);                  \
+      |                         ^~~~~~~~~~~~~~~~~~~~
+hw/xfree86/parser/scan.c:595:21: note: in expansion of macro ‘APPEND_STR’
+  595 |                     APPEND_STR(cmdline);
+      |                     ^~~~~~~~~~
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit c26e2081cba3fdf79bd6fe6e37f042d26b2a930e)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ hw/xfree86/parser/scan.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/hw/xfree86/parser/scan.c b/hw/xfree86/parser/scan.c
+index f4645f9d9..f84c0593b 100644
+--- a/hw/xfree86/parser/scan.c
++++ b/hw/xfree86/parser/scan.c
+@@ -582,6 +582,8 @@ DoSubstitution(const char *template, const char *cmdline, const char *projroot,
+         *envUsed = 0;
+ 
+     result = malloc(PATH_MAX + 1);
++    if (result == NULL)
++        return NULL;
+     l = 0;
+     for (i = 0; template[i]; i++) {
+         if (template[i] != '%') {
+-- 
+2.53.0
+

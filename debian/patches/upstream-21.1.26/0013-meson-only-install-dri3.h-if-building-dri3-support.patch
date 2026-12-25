@@ -1,0 +1,33 @@
+From 9b6673ece4a791fff30b263da649d6e230358c3b Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 30 Aug 2026 17:48:34 -0700
+Subject: [PATCH] meson: only install dri3.h if building dri3 support
+
+Reported-by: Thomas Klausner <wiz@gatalith.at>
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit dc8e08825aba7e387e81773647b2257f2189c6f8)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ dri3/meson.build | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/dri3/meson.build b/dri3/meson.build
+index 91bd68d87..8179c1d94 100644
+--- a/dri3/meson.build
++++ b/dri3/meson.build
+@@ -15,8 +15,8 @@ if build_dri3
+         include_directories: inc,
+         dependencies: [ common_dep, libdrm_dep ],
+         )
+-endif
+ 
+-if build_xorg
+-    install_data(hdrs_dri3, install_dir: xorgsdkdir)
++    if build_xorg
++        install_data(hdrs_dri3, install_dir: xorgsdkdir)
++    endif
+ endif
+-- 
+2.53.0
+

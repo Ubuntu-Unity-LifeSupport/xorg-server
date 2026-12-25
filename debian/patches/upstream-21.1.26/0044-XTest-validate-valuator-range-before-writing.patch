@@ -1,0 +1,52 @@
+From 99ce069ae814b39048543062e073320f14723ee0 Mon Sep 17 00:00:00 2001
+From: Acts1631 <acts1631kjv@proton.me>
+Date: Tue, 21 Jul 2026 11:32:24 -0400
+Subject: [PATCH] XTest: validate valuator range before writing
+
+XTestFakeInput copied device valuators into a fixed stack array before
+checking whether the record fit in the target device axis range. A
+high-axis device and crafted request could write past the array.
+
+Validate the count and range before indexing the stack array.
+
+CVE-2026-109093
+
+(cherry picked from commit 43b4064af332fdd8cfc52709b7b584724a68401d)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2390>
+---
+ Xext/xtest.c | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/Xext/xtest.c b/Xext/xtest.c
+index 28b2a1b1c..dbc0a69e0 100644
+--- a/Xext/xtest.c
++++ b/Xext/xtest.c
+@@ -257,6 +257,12 @@ ProcXTestFakeInput(ClientPtr client)
+                 client->errorValue = dv->first_valuator;
+                 return BadValue;
+             }
++            if (!dv->num_valuators || dv->num_valuators > 6 ||
++                base + dv->num_valuators > dev->valuator->numAxes ||
++                base + dv->num_valuators > MAX_VALUATORS) {
++                client->errorValue = dv->num_valuators;
++                return BadValue;
++            }
+             switch (dv->num_valuators) {
+             case 6:
+                 valuators[base + 5] = dv->valuator5;
+@@ -283,11 +289,6 @@ ProcXTestFakeInput(ClientPtr client)
+ 
+             base += dv->num_valuators;
+             numValuators += dv->num_valuators;
+-
+-            if (firstValuator + numValuators > dev->valuator->numAxes) {
+-                client->errorValue = dv->num_valuators;
+-                return BadValue;
+-            }
+         }
+         type = type - XI_DeviceKeyPress + KeyPress;
+ 
+-- 
+2.53.0
+

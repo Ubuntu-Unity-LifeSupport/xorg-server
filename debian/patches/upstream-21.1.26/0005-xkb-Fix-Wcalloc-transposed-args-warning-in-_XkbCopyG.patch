@@ -1,0 +1,38 @@
+From a8aa186db69ecd56bd36fd1d906f69e5ed5924ea Mon Sep 17 00:00:00 2001
+From: Alan Coopersmith <alan.coopersmith@oracle.com>
+Date: Sun, 9 Aug 2026 09:55:00 -0700
+Subject: [PATCH] xkb: Fix -Wcalloc-transposed-args warning in _XkbCopyGeom()
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Reported by gcc 16.1:
+xkb/xkbUtils.c:1440:39: warning: ‘calloc’ sizes specified with ‘sizeof’ in
+the earlier argument and not in the later argument [-Wcalloc-transposed-args]
+ 1440 |             dst->geom = calloc(sizeof(XkbGeometryRec), 1);
+      |                                       ^~~~~~~~~~~~~~
+
+Signed-off-by: Alan Coopersmith <alan.coopersmith@oracle.com>
+(cherry picked from commit de30aa836538304b2f730d69c845d83a96ac1a16)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ xkb/xkbUtils.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/xkb/xkbUtils.c b/xkb/xkbUtils.c
+index 090992b41..3c965d260 100644
+--- a/xkb/xkbUtils.c
++++ b/xkb/xkbUtils.c
+@@ -1440,7 +1440,7 @@ _XkbCopyGeom(XkbDescPtr src, XkbDescPtr dst)
+     /* geometry */
+     if (src->geom) {
+         if (!dst->geom) {
+-            dst->geom = calloc(sizeof(XkbGeometryRec), 1);
++            dst->geom = calloc(1, sizeof(XkbGeometryRec));
+             if (!dst->geom)
+                 return FALSE;
+         }
+-- 
+2.53.0
+

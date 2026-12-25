@@ -1,0 +1,59 @@
+From 59d09692e508d95012547376784e522519716502 Mon Sep 17 00:00:00 2001
+From: Matt Turner <mattst88@gmail.com>
+Date: Wed, 21 Oct 2026 20:44:00 -0400
+Subject: [PATCH] meson: don't build the int10 helpers for the stub backend
+
+With int10=stub, meson builds helper_exec.c, helper_mem.c and
+xf86int10.c alongside stub.c; autotools built only stub.c and
+xf86int10module.c. Linking fails because stub.c and helper_exec.c
+both define xf86InitInt10(), and on non-x86 Linux the helpers fail
+to compile first, since int10Defines.h includes <asm/vm86.h> when
+_VM86_LINUX is defined. Drop that define for stub too; nothing in
+the stub build uses it any more.
+
+This went unnoticed until 71c7824e8 ("meson: check cpu_family()
+instead of cpu()") made int10=auto pick stub on 32-bit arm. Native
+arm builds report cpu() as armv7l or similar, so the old check
+never matched.
+
+Fixes: 1549e3037 ("Add a Meson build system alongside autotools.")
+Closes: https://gitlab.freedesktop.org/xorg/xserver/-/issues/1929
+Signed-off-by: Matt Turner <mattst88@gmail.com>
+(cherry picked from commit eae2c2107746648d0919204d82015c38a83ae313)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2375>
+---
+ hw/xfree86/int10/meson.build | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/hw/xfree86/int10/meson.build b/hw/xfree86/int10/meson.build
+index ac47baa65..543d15bec 100644
+--- a/hw/xfree86/int10/meson.build
++++ b/hw/xfree86/int10/meson.build
+@@ -1,9 +1,6 @@
+ srcs_xorg_int10 = [
+     'vbe.c',
+     'vbeModes.c',
+-    'helper_exec.c',
+-    'helper_mem.c',
+-    'xf86int10.c',
+     'xf86int10module.c',
+ ]
+ 
+@@ -16,7 +13,12 @@ endif
+ 
+ if int10 == 'stub'
+     srcs_xorg_int10 += 'stub.c'
+-    int10_c_args += '-D_VM86_LINUX'
++else
++    srcs_xorg_int10 += [
++        'helper_exec.c',
++        'helper_mem.c',
++        'xf86int10.c',
++    ]
+ endif
+ 
+ if int10 == 'x86emu'
+-- 
+2.53.0
+

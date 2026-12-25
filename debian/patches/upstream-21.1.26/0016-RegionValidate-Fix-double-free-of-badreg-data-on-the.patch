@@ -1,0 +1,38 @@
+From d3d92167d195724dd4b3bfd56852ba74eb17790d Mon Sep 17 00:00:00 2001
+From: Jeremy Huddleston Sequoia <jeremyhu@apple.com>
+Date: Thu, 20 Aug 2026 00:11:23 -0700
+Subject: [PATCH] RegionValidate: Fix double free of badreg->data on the error
+ path
+
+RegionValidate() copies *badreg into ri[0].reg, so ri[0].reg.data aliases badreg->data. A later
+RECTALLOC_BAIL() can realloc() that block and move it, updating ri[0].reg.data but not badreg->data. On
+the bail path, freeing ri[0].reg.data and then calling RegionBreak(badreg) frees badreg->data a second
+time, which by then is a stale pointer into memory already freed or reallocated to something else.
+
+Signed-off-by: Jeremy Huddleston Sequoia <jeremyhu@apple.com>
+(cherry picked from commit 4ef1b4cd2690c6d8e4b029b02bf707cb04d0da24)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ dix/region.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/dix/region.c b/dix/region.c
+index 49d823cda..e1614cfdd 100644
+--- a/dix/region.c
++++ b/dix/region.c
+@@ -1309,6 +1309,11 @@ RegionValidate(RegionPtr badreg, Bool *pOverlap)
+     for (i = 0; i < numRI; i++)
+         xfreeData(&ri[i].reg);
+     free(ri);
++    /* ri[0].reg.data aliased badreg->data before RegionRectAlloc() could have
++     * reallocated it above, so badreg->data may now be a stale pointer to
++     * memory already freed by xfreeData() or by the realloc() itself.
++     */
++    badreg->data = NULL;
+     return RegionBreak(badreg);
+ }
+ 
+-- 
+2.53.0
+

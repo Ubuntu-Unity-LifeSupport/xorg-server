@@ -1,0 +1,47 @@
+From 5ca3b07fa21bf8af9ef95db9cc768804047243e8 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Luk=C3=A1=C5=A1=20Lipinsk=C3=BD?=
+ <18076-Mr-Tao@users.noreply.gitlab.freedesktop.org>
+Date: Wed, 26 Aug 2026 01:08:28 +0200
+Subject: [PATCH] Xi: byte-swap XIQueryDevice ScrollClass flags
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+SwapScrollInfo converted the other multi-byte ScrollClass fields but left flags in server byte order. Swap it as well and decode the field in the swapped-client protocol test so nonzero flags exercise the wire representation.
+
+Signed-off-by: Lukáš Lipinský <18076-Mr-Tao@users.noreply.gitlab.freedesktop.org>
+(cherry picked from commit 8033c4d93ea140025fea5e7294bb4e92c0cd6af5)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2336>
+---
+ Xi/xiquerydevice.c                | 1 +
+ test/xi2/protocol-xiquerydevice.c | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/Xi/xiquerydevice.c b/Xi/xiquerydevice.c
+index e4731a119..fc0036ee8 100644
+--- a/Xi/xiquerydevice.c
++++ b/Xi/xiquerydevice.c
+@@ -441,6 +441,7 @@ SwapScrollInfo(DeviceIntPtr dev, xXIScrollInfo * info)
+     swaps(&info->number);
+     swaps(&info->sourceid);
+     swaps(&info->scroll_type);
++    swapl(&info->flags);
+     swapl(&info->increment.integral);
+     swapl(&info->increment.frac);
+ }
+diff --git a/test/xi2/protocol-xiquerydevice.c b/test/xi2/protocol-xiquerydevice.c
+index 821ca4063..121357a86 100644
+--- a/test/xi2/protocol-xiquerydevice.c
++++ b/test/xi2/protocol-xiquerydevice.c
+@@ -198,6 +198,7 @@ reply_XIQueryDevice_data(ClientPtr client, int len, char *data, void *closure)
+                     if (client->swapped) {
+                         swaps(&si->number);
+                         swaps(&si->scroll_type);
++                        swapl(&si->flags);
+                         swapl(&si->increment.integral);
+                         swapl(&si->increment.frac);
+                     }
+-- 
+2.53.0
+

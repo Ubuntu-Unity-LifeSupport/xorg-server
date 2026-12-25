@@ -1,0 +1,42 @@
+From 1376ac1f0edad6bd44dc6db3b4e49370a60d8e2f Mon Sep 17 00:00:00 2001
+From: Olivier Fourdan <ofourdan@redhat.com>
+Date: Fri, 2 Oct 2026 15:58:45 +0200
+Subject: [PATCH] Xv: reject negative image size in PutImage
+
+ddQueryImageAttributes() can return a negative size when the
+adaptor overflows during size calculation. Adding that value to
+the request header size can make the length check accept a request
+that does not contain the claimed image data.
+
+Reject negative sizes before validating the request length.
+
+CVE-2026-109096
+
+Reported-by: Tristan Madani <tristan@talencesecurity.com>
+Signed-off-by: Olivier Fourdan <ofourdan@redhat.com>
+Assisted-by: AI
+
+(cherry picked from commit 59bef99381b33c3a3d21fe6835d2aaf28d1597b0)
+
+Part-of: <https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2390>
+---
+ Xext/xvdisp.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/Xext/xvdisp.c b/Xext/xvdisp.c
+index 8ab3d38f9..e925ea1e5 100644
+--- a/Xext/xvdisp.c
++++ b/Xext/xvdisp.c
+@@ -853,6 +853,9 @@ ProcXvPutImage(ClientPtr client)
+     height = stuff->height;
+     size = (*pPort->pAdaptor->ddQueryImageAttributes) (pPort, pImage, &width,
+                                                        &height, NULL, NULL);
++    if (size < 0)
++        return BadValue;
++
+     size += sizeof(xvPutImageReq);
+     size = bytes_to_int32(size);
+ 
+-- 
+2.53.0
+
